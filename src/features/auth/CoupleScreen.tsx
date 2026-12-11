@@ -49,6 +49,9 @@ export function CoupleScreen({ another }: { another?: boolean }) {
     try {
       const { data, error } = await supabase.rpc('join_household', { p_code: code, p_display_name: myName.trim() });
       if (error) throw error;
+      // Código errado, expirado ou muitas tentativas: a RPC devolve null (sem erro) para a
+      // tentativa ficar registrada no banco — exceção desfaria o registro do limite.
+      if (!data) { setErr('Código de convite inválido ou expirado. Confira com o seu par ou peça um código novo.'); return; }
       await done((data as any).id);
     } catch (e) { setErr(friendlyError(e)); } finally { setBusy(''); }
   }
