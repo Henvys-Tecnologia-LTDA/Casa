@@ -10,7 +10,11 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:calc": "node --experimental-strip-types scripts/check-calc.ts"
+    "test:calc": "node --experimental-strip-types scripts/check-calc.ts",
+    "test:search": "npx tsx scripts/check-search.ts",
+    "test:link": "npx tsx scripts/check-link.ts",
+    "test:novidades": "npx tsx scripts/check-novidades.ts",
+    "test": "npm run test:search && npm run test:link && npm run test:novidades"
   },
   "dependencies": {
     "@expo-google-fonts/cormorant-garamond": "^0.4.1",
