@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AptSheet } from './ape/AptSheet';
 import { TrabalhoSheet } from './ape/Trabalho';
 import { NoteSheet } from './caderno/NoteSheet';
+import { QuickSheet } from './hoje/QuickSheet';
 import { CompartilharSheet } from './compartilhar/CompartilharSheet';
 import { GrocerySheet } from './mercado/GrocerySheet';
 import { BillPaySheet, BillSheet } from './money/BillSheets';
@@ -53,6 +54,7 @@ export function SheetsHost({ children }: { children: ReactNode }) {
       {s?.kind === 'plan' ? <PlanSheet key={s.key} tripId={s.tripId} plan={s.plan} onClose={close} /> : null}
       {s?.kind === 'compartilhado' ? <CompartilharSheet key={s.key} text={s.text} url={s.url} title={s.title} onClose={close} /> : null}
       {s?.kind === 'note' ? <NoteSheet key={s.key} note={s.note} tipo={s.tipo} title={s.title} onClose={close} /> : null}
+      {s?.kind === 'quick' ? <QuickSheet key={s.key} tipo={s.tipo} onClose={close} /> : null}
       </View>
     </SheetsCtx.Provider>
   );

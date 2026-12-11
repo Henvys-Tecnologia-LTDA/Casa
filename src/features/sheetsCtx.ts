@@ -27,7 +27,8 @@ export type SheetState =
   | { kind: 'inspiration'; secId: string; insp: Inspiration | null }
   | { kind: 'grocery'; g: Grocery }
   | { kind: 'trabalho' }
-  | { kind: 'compartilhado'; text: string; url: string; title: string };
+  | { kind: 'compartilhado'; text: string; url: string; title: string }
+  | { kind: 'quick'; tipo?: 'mercado' };
 
 export interface SheetsApi {
   open: (s: SheetState) => void;

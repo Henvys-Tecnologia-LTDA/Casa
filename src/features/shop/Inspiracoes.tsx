@@ -15,7 +15,7 @@ import { useApagar } from '@/ui/useApagar';
 
 import { useSheets } from '../sheetsCtx';
 
-// Mural de inspirações do cômodo (como um quadro do Miro ou uma pasta do Pinterest): prints, fotos e
+// Ideias do cômodo (mural de referências): prints, fotos e
 // links de ideias antes de virarem item da lista. Vazio, é só um botão no topo do cômodo.
 
 export const inspDe = (list: Inspiration[], secId: string) =>
@@ -23,7 +23,7 @@ export const inspDe = (list: Inspiration[], secId: string) =>
 
 export function BotaoInspiracoes({ secId }: { secId: string }) {
   const sheets = useSheets();
-  return <Btn label="Inspirações" kind="ghost" size="sm" icon="image" onPress={() => sheets.open({ kind: 'inspiration', secId, insp: null })} />;
+  return <Btn label="Ideias" kind="ghost" size="sm" icon="image" onPress={() => sheets.open({ kind: 'inspiration', secId, insp: null })} />;
 }
 
 export function MuralInspiracoes({ secId }: { secId: string }) {
@@ -34,16 +34,16 @@ export function MuralInspiracoes({ secId }: { secId: string }) {
   if (!list.length) return null;
   return (
     <View style={{ gap: 6 }}>
-      <Txt w="semibold" size={12.5} color={C.muted} upper track={1.2}>{`Inspirações (${list.length})`}</Txt>
+      <Txt w="semibold" size={12.5} color={C.muted} upper track={1.2}>{`Ideias (${list.length})`}</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {list.map(x => (
-          <Pressable key={x.id} onPress={() => sheets.open({ kind: 'inspiration', secId, insp: x })} accessibilityLabel={x.note || 'Inspiração'}
+          <Pressable key={x.id} onPress={() => sheets.open({ kind: 'inspiration', secId, insp: x })} accessibilityLabel={x.note || 'Ideia'}
             style={({ pressed }) => ({ width: 92, gap: 4, opacity: pressed ? 0.75 : 1 })}>
             <Photo path={x.image} icon={safeUrl(x.link) ? 'ext' : 'image'} style={{ width: 92, height: 92, borderRadius: R.icon, borderWidth: 1, borderColor: C.line }} />
             <Muted size={11.5} lines={1}>{x.note || hostOf(safeUrl(x.link)) || ' '}</Muted>
           </Pressable>
         ))}
-        <Pressable onPress={() => sheets.open({ kind: 'inspiration', secId, insp: null })} accessibilityLabel="Nova inspiração"
+        <Pressable onPress={() => sheets.open({ kind: 'inspiration', secId, insp: null })} accessibilityLabel="Nova ideia"
           style={({ pressed }) => ({ width: 92, height: 92, borderRadius: R.icon, borderWidth: 1, borderStyle: 'dashed', borderColor: pressed ? C.ink : C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: soft(accent) })}>
           <Icon name="plus" color={accent} />
         </Pressable>
@@ -93,7 +93,7 @@ export function InspirationSheet({ secId, insp, onClose }: { secId: string; insp
   const url = safeUrl(insp?.link);
   return (
     <AccentCtx.Provider value={ACCENT.casa}>
-      <Sheet visible onClose={onClose} title={insp ? 'Inspiração' : 'Nova inspiração'} footer={<>
+      <Sheet visible onClose={onClose} title={insp ? 'Ideia' : 'Nova ideia'} footer={<>
         {insp ? <Btn label="Apagar" kind="danger" icon="trash" onPress={async () => { try { await apagar('inspirations', insp.id, 'Inspiração apagada', [insp.image]); onClose(); } catch (e: any) { setErr(e?.message || ''); } }} /> : null}
         <Spacer />
         {insp ? <Btn label="Virar item" kind="ghost" icon="plus" onPress={virarItem} /> : null}

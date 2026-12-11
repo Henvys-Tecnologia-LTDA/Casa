@@ -8,5 +8,5 @@ export default function Index() {
   if (loading || (session && !membershipsLoaded)) return <Splash />;
   if (!session) return <Redirect href="/login" />;
   if (!currentId) return <Redirect href="/casal" />;
-  return <Redirect href="/casa" />;
+  return <Redirect href="/hoje" />;
 }

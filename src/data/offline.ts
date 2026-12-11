@@ -22,15 +22,26 @@ export function isNetErr(e: unknown): boolean {
   return /failed to fetch|network request failed|networkerror|network error|fetch failed|load failed|timed? ?out|aborted/i.test(`${x?.name ?? ''} ${x?.message ?? ''}`);
 }
 
+// A cópia no aparelho não guarda segredo nem dado sensível em texto puro: código de convite, renda,
+// tetos, endereços de trabalho e senha de wi-fi ficam só no servidor. Offline, esses campos voltam
+// vazios até a conexão retornar — preço intencional da segurança.
+export function sanitizeCache(c: Cache): Cache {
+  const household = c.household
+    ? { ...c.household, invite_code: '', renda: 0, budget_casa: 0, budget_switch: 0, work_a: '', work_b: '' }
+    : null;
+  const notes = (c.t?.notes ?? []).map(n => (n.kind === 'wifi' ? { ...n, body: '' } : n));
+  return { ...c, household, t: { ...c.t, notes } };
+}
+
 export async function loadCache(hid: string): Promise<Cache | null> {
   try {
     const v = await AsyncStorage.getItem(cacheKey(hid));
-    return v ? (JSON.parse(v) as Cache) : null;
+    return v ? sanitizeCache(JSON.parse(v) as Cache) : null;
   } catch { return null; }
 }
 
 export function saveCache(hid: string, c: Cache) {
-  AsyncStorage.setItem(cacheKey(hid), JSON.stringify(c)).catch(() => {});
+  AsyncStorage.setItem(cacheKey(hid), JSON.stringify(sanitizeCache(c))).catch(() => {});
 }
 
 export async function loadFila(hid: string): Promise<Op[]> {

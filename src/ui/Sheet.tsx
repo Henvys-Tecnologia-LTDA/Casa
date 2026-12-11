@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { KeyboardAwareScrollView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from './Icon';
@@ -16,6 +17,12 @@ import { C, porTema } from './theme';
 function useBackToClose(onClose: () => void) {
   const ref = useRef(onClose);
   useEffect(() => { ref.current = onClose; });
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') ref.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { ref.current(); return true; });
     return () => sub.remove();
@@ -37,6 +44,16 @@ function SheetBody({ onClose, title, children, footer, media, live }: {
   useBackToClose(onClose);
   // A janela sobe exatamente a altura do teclado; a barra de navegação some debaixo dele.
   const lift = useAnimatedStyle(() => ({ paddingBottom: Math.abs(height.get()) }));
+  // Arrastar pelo cabinho (ou pelo título) para baixo fecha; soltar antes volta ao lugar.
+  const dragY = useSharedValue(0);
+  const drag = Gesture.Pan()
+    .activeOffsetY(8)
+    .onUpdate(e => { dragY.set(Math.max(0, e.translationY)); })
+    .onEnd(e => {
+      if (e.translationY > 90 || e.velocityY > 700) runOnJS(onClose)();
+      else dragY.set(withTiming(0, { duration: 180 }));
+    });
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.get() }] }));
   const foot = useAnimatedStyle(() => ({ paddingBottom: 14 + insets.bottom * (1 - progress.get()) }));
   const footH = footer ? 74 : 0;
   return (
@@ -45,8 +62,12 @@ function SheetBody({ onClose, title, children, footer, media, live }: {
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Fechar" />
       </Animated.View>
       <Animated.View style={[st().wrap, { top: insets.top + 10 }, lift]} pointerEvents="box-none">
-        <Animated.View entering={sheetIn} exiting={sheetOut} style={st().sheet}>
-          <View style={st().grab} />
+        <Animated.View entering={sheetIn} exiting={sheetOut} style={[st().sheet, dragStyle]}>
+          <GestureDetector gesture={drag}>
+            <View style={{ paddingTop: 8, paddingBottom: 4, alignItems: 'center' }} accessibilityLabel="Arraste para fechar">
+              <View style={st().grab} />
+            </View>
+          </GestureDetector>
           {media}
           {title ? (
             <View style={st().head}>
@@ -86,7 +107,7 @@ const st = porTema(() => StyleSheet.create({
     width: '100%', maxWidth: 640, alignSelf: 'center',
     shadowColor: C.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 16,
   },
-  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.line, marginTop: 8 },
+  grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
   floatX: { position: 'absolute', top: 16, right: 12, zIndex: 2 },
   body: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 18, gap: 14 },
@@ -130,7 +151,7 @@ function ConfirmBox({ opts, done }: { opts: ConfirmOpts; done: (v: boolean) => v
         <Pressable style={StyleSheet.absoluteFill} onPress={() => done(false)} />
       </Animated.View>
       <Animated.View entering={dialogIn} exiting={dialogOut}
-        style={{ backgroundColor: C.surface, borderRadius: 8, padding: 22, gap: 10, alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center', elevation: 20 }}>
+        style={{ backgroundColor: C.surface, borderRadius: 20, padding: 22, gap: 10, alignItems: 'center', maxWidth: 420, width: '100%', alignSelf: 'center', elevation: 20 }}>
         <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: C.hiSoft, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="trash" size={26} color={C.hi} />
         </View>

@@ -76,6 +76,10 @@ const ICONS: Record<string, Shape[]> = {
   grip: ['M5 9h14M5 15h14'],
   up: ['M6 15l6-6 6 6'],
   down: ['M6 9l6 6 6-6'],
+  download: ['M12 3v11M7 10l5 5 5-5', 'M4 19h16'],
+  upload: ['M12 14V3M7 8l5-5 5 5', 'M4 19h16'],
+  sun2: [{ c: [12, 12, 4] }],
+  grid: [{ r: [3, 3, 7, 7, 1.5] }, { r: [14, 3, 7, 7, 1.5] }, { r: [3, 14, 7, 7, 1.5] }, { r: [14, 14, 7, 7, 1.5] }],
 };
 
 export const ICON_NAMES = Object.keys(ICONS);

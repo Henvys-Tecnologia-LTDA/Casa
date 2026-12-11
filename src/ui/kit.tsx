@@ -1,11 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import { Children, createContext, useContext, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, type ReactNode } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View,
   type KeyboardTypeOptions, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { Icon } from './Icon';
 import { checkIn, DUR, ease } from './motion';
@@ -59,7 +59,7 @@ export const Muted = ({ children, size = 14, style, lines }: { children?: ReactN
 );
 
 export const Label = ({ children, color = C.muted, style }: { children?: ReactNode; color?: string; style?: StyleProp<TextStyle> }) => (
-  <Txt w="medium" size={10.5} color={color} upper track={2.1} style={style} lines={1}>{children}</Txt>
+  <Txt w="medium" size={12} color={color} upper track={1.4} style={style} lines={1}>{children}</Txt>
 );
 
 export const H2 = ({ children, style }: { children?: ReactNode; style?: StyleProp<TextStyle> }) => (
@@ -84,7 +84,7 @@ export function Btn({ label, onPress, kind = 'primary', size = 'md', icon, disab
 }) {
   const accent = useAccent();
   const pad = size === 'md' ? { paddingVertical: 11, paddingHorizontal: 20 } : size === 'sm' ? { paddingVertical: 8, paddingHorizontal: 15 } : { paddingVertical: 6, paddingHorizontal: 11 };
-  const fs = size === 'md' ? 12.5 : size === 'sm' ? 11.5 : 10.5;
+  const fs = size === 'md' ? 14.5 : size === 'sm' ? 13.5 : 12.5;
   return (
     <Pressable
       onPress={disabled || busy ? undefined : onPress}
@@ -101,7 +101,7 @@ export function Btn({ label, onPress, kind = 'primary', size = 'md', icon, disab
       }}>
       {busy ? <ActivityIndicator size="small" color={kind === 'ghost' || kind === 'danger' ? C.ink : C.bg} /> : null}
       {!busy && icon ? <Icon name={icon} size={size === 'xs' ? 13 : 16} color={btnInk(kind)} /> : null}
-      <Text style={{ fontFamily: F.medium, fontSize: fs, letterSpacing: fs * 0.1, textTransform: 'uppercase', color: btnInk(kind) }} numberOfLines={1}>
+      <Text style={{ fontFamily: F.semibold, fontSize: fs, color: btnInk(kind) }} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -109,7 +109,7 @@ export function Btn({ label, onPress, kind = 'primary', size = 'md', icon, disab
 }
 const btnInk = (k: BtnKind) => (k === 'primary' ? C.bg : k === 'ok' || k === 'dangerSolid' ? C.surface : k === 'danger' ? C.hi : C.ink);
 
-export function IconBtn({ icon, onPress, label, size = 36, color = C.ink, style }: {
+export function IconBtn({ icon, onPress, label, size = 44, color = C.ink, style }: {
   icon: string; onPress?: () => void; label: string; size?: number; color?: string; style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -117,9 +117,9 @@ export function IconBtn({ icon, onPress, label, size = 36, color = C.ink, style 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
+      hitSlop={4}
       style={({ pressed }) => [{
-        width: size, height: size, borderRadius: R.icon, borderWidth: 1, borderColor: pressed ? C.muted : C.line,
+        width: Math.max(44, size), height: Math.max(44, size), borderRadius: R.icon, borderWidth: 1, borderColor: pressed ? C.muted : C.line,
         backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center',
       }, style]}>
       <Icon name={icon} size={size > 32 ? 20 : 16} color={color} />
@@ -202,9 +202,13 @@ export function Tag({ label, icon, color = C.ink }: { label: string; icon?: stri
 export function Meter({ ratio, cls = 'ok', marker, height = 6, style }: { ratio: number; cls?: 'ok' | 'mid' | 'hi'; marker?: number; height?: number; style?: StyleProp<ViewStyle> }) {
   const pct = Math.max(0, Math.min(100, (Number(ratio) || 0) * 100));
   const color = cls === 'hi' ? C.hi : cls === 'mid' ? C.mid : C.ok;
+  const w = useSharedValue(pct);
+  const reduzido = useReducedMotion();
+  useEffect(() => { w.set(reduzido ? pct : withTiming(pct, ease(350))); }, [pct, w, reduzido]);
+  const fill = useAnimatedStyle(() => ({ width: `${w.get()}%` }));
   return (
     <View style={[{ height, borderRadius: 99, backgroundColor: C.sunken, overflow: 'visible', position: 'relative' }, style]}>
-      <View style={{ width: `${pct}%`, height: '100%', borderRadius: 99, backgroundColor: color }} />
+      <Animated.View style={[{ height: '100%', borderRadius: 99, backgroundColor: color }, fill]} />
       {marker != null ? <View style={{ position: 'absolute', top: -2, bottom: -2, width: 2, left: `${Math.min(100, marker * 100)}%`, backgroundColor: C.ink, opacity: 0.5 }} /> : null}
     </View>
   );
