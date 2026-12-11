@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { useData } from '@/data/DataProvider';
@@ -104,6 +105,7 @@ export function CadernoScreen() {
 }
 
 function Linha({ n, first }: { n: Note; first: boolean }) {
+  const [mostrar, setMostrar] = useState(false);
   const sheets = useSheets();
   const toast = useToast();
   const tel = n.phone.replace(/\D/g, '');
@@ -116,11 +118,16 @@ function Linha({ n, first }: { n: Note; first: boolean }) {
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.line, backgroundColor: pressed ? C.pressed : C.surface })}>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt w="semibold">{n.title}</Txt>
-        {n.kind === 'wifi' ? <Muted size={13.5}>{n.body ? `Senha: ${n.body}` : 'sem senha'}</Muted> : null}
+        {n.kind === 'wifi' ? <Muted size={13.5}>{n.body ? (mostrar ? `Senha: ${n.body}` : 'Senha: ••••••••') : 'sem senha'}</Muted> : null}
         {n.kind === 'contato' && n.phone ? <Muted size={13.5}>{n.phone}</Muted> : null}
         {n.kind !== 'wifi' && n.body ? <Muted size={13.5} lines={n.kind === 'nota' ? 4 : 2}>{n.body}</Muted> : null}
       </View>
-      {n.kind === 'wifi' && n.body ? <IconBtn icon="copy" size={32} label="Copiar a senha" onPress={() => copiar(n.body, 'Senha')} /> : null}
+      {n.kind === 'wifi' && n.body ? (
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          <IconBtn icon="eye" size={36} label={mostrar ? 'Esconder a senha' : 'Mostrar a senha'} onPress={() => setMostrar(v => !v)} />
+          <IconBtn icon="copy" size={36} label="Copiar a senha" onPress={() => copiar(n.body, 'Senha')} />
+        </View>
+      ) : null}
       {n.kind === 'contato' && tel ? (
         <View style={{ flexDirection: 'row', gap: 4 }}>
           <IconBtn icon="phone" size={32} label={`Ligar para ${n.title}`} onPress={() => Linking.openURL(`tel:${tel}`)} />

@@ -5,7 +5,7 @@ export type ShopList = 'casa' | 'switch';
 export type Phase = '' | 'antes' | 'mes1' | 'calma';
 export type Priority = 'alta' | 'media' | 'baixa';
 
-export type TabKey = 'casa' | 'switch' | 'ape' | 'mudanca' | 'viagem' | 'dinheiro';
+export type TabKey = 'hoje' | 'casa' | 'dinheiro' | 'mudanca' | 'mais' | 'switch' | 'ape' | 'viagem';
 export interface TabCfg { label?: string; icon?: string; hidden?: boolean }
 
 export interface Household {

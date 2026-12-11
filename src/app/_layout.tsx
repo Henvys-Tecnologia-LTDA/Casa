@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -36,6 +37,14 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
   useEffect(() => { lembrarCaminho(path); }, [path]);
+  // Web: foco visível para quem navega pelo teclado (Tab), sem mudar o visual do toque.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = document.createElement('style');
+    el.textContent = ':focus-visible{outline:2px solid #C4664A;outline-offset:2px;border-radius:6px}';
+    document.head.appendChild(el);
+    return () => { el.remove(); };
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(bg).catch(() => {});
   }, [bg]);
@@ -48,6 +57,7 @@ export default function RootLayout() {
 
   if (!ready) return <Splash label={false} />;
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <KeyboardProvider>
         <SessionProvider>
@@ -62,5 +72,6 @@ export default function RootLayout() {
         </SessionProvider>
       </KeyboardProvider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

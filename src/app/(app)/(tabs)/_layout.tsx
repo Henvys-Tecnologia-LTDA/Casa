@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +16,8 @@ import { ACCENT, C, soft } from '@/ui/theme';
 // Abas escondidas nos ajustes do casal não aparecem.
 
 function TabBar({ state, navigation }: BottomTabBarProps) {
+  const { width } = useWindowDimensions();
+  const sidebar = Platform.OS === 'web' && width >= 1024;
   const d = useData();
   const insets = useSafeAreaInsets();
   const routes = state.routes.filter(r => d.tabs[r.name as TabKey] && !d.tabs[r.name as TabKey].hidden);
@@ -42,6 +44,37 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
     if (hiddenNow && first) navigation.navigate(first);
   }, [hiddenNow, first, navigation]);
 
+  if (sidebar) {
+    // Desktop: barra lateral fixa à esquerda (a tela reserva o espaço em Screen.tsx).
+    return (
+      <View style={{
+        position: 'absolute', left: 0, top: 0, bottom: 0, width: 216, zIndex: 50,
+        backgroundColor: C.surface, borderRightWidth: 1, borderRightColor: C.line,
+        paddingTop: 28, paddingHorizontal: 14, gap: 4,
+      }}>
+        <Txt w="medium" size={12} color={C.coral} upper track={2.4} style={{ marginBottom: 14, paddingHorizontal: 10 }}>Casa a Dois</Txt>
+        {routes.map(r => {
+          const key = r.name as TabKey;
+          const info = d.tabs[key];
+          const on = key === activeKey;
+          return (
+            <Pressable key={r.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={info.label}
+              onPress={() => {
+                const ev = navigation.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
+                if (!on && !ev.defaultPrevented) navigation.navigate(r.name, r.params);
+              }}
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 12,
+                borderRadius: 12, backgroundColor: on ? soft(ACCENT[key]) : pressed ? C.pressed : 'transparent',
+              })}>
+              <Icon name={info.icon} size={21} color={on ? ACCENT[key] : C.muted} strokeWidth={on ? 2 : 1.8} />
+              <Txt w={on ? 'semibold' : 'medium'} size={15} color={on ? C.ink : C.muted}>{info.label}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View style={{
       backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 6, paddingHorizontal: 6, paddingBottom: 6 + insets.bottom,
@@ -91,12 +124,14 @@ export default function TabsLayout() {
     <Tabs
       tabBar={p => <TabBar {...p} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg }, animation: 'shift' }}>
+      <Tabs.Screen name="hoje" />
       <Tabs.Screen name="casa" />
+      <Tabs.Screen name="dinheiro" />
+      <Tabs.Screen name="mudanca" />
+      <Tabs.Screen name="mais" />
       <Tabs.Screen name="switch" />
       <Tabs.Screen name="ape" />
-      <Tabs.Screen name="mudanca" />
       <Tabs.Screen name="viagem" />
-      <Tabs.Screen name="dinheiro" />
     </Tabs>
   );
 }

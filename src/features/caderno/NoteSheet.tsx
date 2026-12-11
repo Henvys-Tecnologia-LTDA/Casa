@@ -59,8 +59,8 @@ export function NoteSheet({ note, tipo, title: title0, onClose }: { note: Note |
         <Seg value={kind} onChange={setKind} options={[['nota', 'Anotação'], ['contato', 'Contato'], ['wifi', 'Wi-fi']]} />
         <Field label={r.title} value={title} onChangeText={setTitle} placeholder={r.ph} autoFocus={!note && !title0} maxLength={120} />
         {kind === 'contato' ? <Field label="Telefone" value={phone} onChangeText={setPhone} placeholder="(11) 99999-9999" keyboardType="phone-pad" maxLength={40} /> : null}
-        <Field label={r.body} value={body} onChangeText={setBody} placeholder={r.bodyPh} multiline={kind !== 'wifi'} maxLength={2000} />
-        {kind === 'wifi' ? <Hint>Só o wi-fi: não guardem aqui senhas de banco ou de cartão.</Hint> : null}
+        <Field label={r.body} value={body} onChangeText={setBody} placeholder={r.bodyPh} multiline={kind !== 'wifi'} secure={kind === 'wifi'} autoCapitalize={kind === 'wifi' ? 'none' : undefined} maxLength={2000} />
+        {kind === 'wifi' ? <Hint>Só o wi-fi: não guardem aqui senhas de banco ou de cartão. A senha fica mascarada e fora do backup e da cópia offline.</Hint> : null}
         <ErrText msg={err} />
       </Sheet>
     </AccentCtx.Provider>

@@ -6,7 +6,7 @@ import { enablePush, pushState, type PushState } from '@/lib/push';
 import { TAB_ORDER } from '@/lib/tabs';
 import type { TabKey } from '@/lib/types';
 import { Icon } from '@/ui/Icon';
-import { Btn, Chip, Hint, Muted, Panel, Toggle, Txt } from '@/ui/kit';
+import { Btn, Chip, Hint, Muted, Panel, Seg, Txt } from '@/ui/kit';
 import { ACCENT, C, soft } from '@/ui/theme';
 import { useToast } from '@/ui/Toast';
 
@@ -15,6 +15,8 @@ import { useToast } from '@/ui/Toast';
 // "lembrete" das 9h com as tarefas de hoje e atrasadas, e Casa/Console o "baixou de preço" dos itens com
 // link (supabase/functions/lembretes).
 const KINDS: Record<TabKey, { novo: string; feito: string }> = {
+  hoje: { novo: 'Resumo do dia', feito: 'Concluídos' },
+  mais: { novo: 'Novidades', feito: 'Concluídos' },
   casa: { novo: 'Itens novos', feito: 'Comprados' },
   switch: { novo: 'Itens novos', feito: 'Comprados' },
   ape: { novo: 'Apês novos', feito: 'Mudou de status' },
@@ -26,7 +28,7 @@ const KINDS: Record<TabKey, { novo: string; feito: string }> = {
 // Fora das abas: a lista do mercado e a conversa ("*:" vale para todas as abas).
 const EXTRAS: { key: string; label: string; icon: string; color: () => string; chips: [string, string][] }[] = [
   { key: 'mercado', label: 'Mercado', icon: 'cart', color: () => C.ok, chips: [['mercado:novo', 'Itens novos']] },
-  { key: 'conversa', label: 'Conversa', icon: 'chat', color: () => C.coral, chips: [['*:comentario', 'Comentários'], ['*:reacao', 'Reações']] },
+  { key: 'conversa', label: 'Conversa', icon: 'chat', color: () => C.coral, chips: [['*:comentario', 'Comentários']] },
 ];
 
 // Avisos: ligar neste aparelho + o que cada pessoa quer receber neste casal.
@@ -64,13 +66,33 @@ export function NotifyPanel() {
     save({ notify_off: [...next] });
   }
 
+  // Presets: Tudo / Só importante / Pausado. O detalhe por aba fica escondido atrás de "Avançado".
+  const [avancado, setAvancado] = useState(false);
+  const IMPORTANTES = new Set(['dinheiro:conta', 'mudanca:lembrete', 'casa:preco', 'switch:preco', '*:comentario', 'mercado:novo']);
+  const todasChaves = [
+    ...TAB_ORDER.flatMap(k => [`${k}:novo`, `${k}:feito`]),
+    'casa:preco', 'switch:preco', 'mudanca:lembrete', 'dinheiro:conta', 'mercado:novo', '*:comentario',
+  ];
+  const preset = paused ? 'pausado' : off.size === 0 ? 'tudo' : todasChaves.every(k => IMPORTANTES.has(k) || off.has(k)) ? 'importante' : 'tudo';
+  function aplicarPreset(v: 'tudo' | 'importante' | 'pausado') {
+    if (v === 'pausado') save({ notify_paused: true });
+    else if (v === 'tudo') save({ notify_paused: false, notify_off: [] });
+    else save({ notify_paused: false, notify_off: todasChaves.filter(k => !IMPORTANTES.has(k)) });
+  }
+
   return (
     <Panel title="Avisos" icon="bell">
       <DeviceState state={state} busy={busy} onEnable={enable} />
-      <Toggle label="Pausar todos os meus avisos" value={paused} onChange={v => save({ notify_paused: v })} />
-      <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 3, overflow: 'hidden', opacity: paused ? 0.45 : 1 }}
+      <Seg label="Meus avisos" value={preset} onChange={aplicarPreset}
+        options={[['tudo', 'Tudo'], ['importante', 'Só importante'], ['pausado', 'Pausado']]} />
+      <Hint>Só importante: contas a vencer, lembrete da rotina, queda de preço, mercado e comentários.</Hint>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <Btn label={avancado ? 'Esconder avançado' : 'Avançado por aba'} kind="ghost" size="xs" icon="sliders" onPress={() => setAvancado(v => !v)} />
+      </View>
+      {avancado ? (
+      <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 14, overflow: 'hidden', opacity: paused ? 0.45 : 1 }}
         pointerEvents={paused ? 'none' : 'auto'}>
-        {TAB_ORDER.filter(k => !d.tabs[k].hidden).map((k, i) => (
+        {TAB_ORDER.filter(k => k !== 'hoje' && k !== 'mais' && !d.tabs[k].hidden).map((k, i) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: C.surface }}>
             <View style={{ width: 38, height: 38, borderRadius: 8, backgroundColor: soft(ACCENT[k]), alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={d.tabs[k].icon} size={20} color={ACCENT[k]} />
@@ -108,6 +130,7 @@ export function NotifyPanel() {
           </View>
         ))}
       </View>
+      ) : null}
       <Hint>Cada um escolhe os próprios avisos, e ninguém é avisado do que fez. Várias mudanças seguidas chegam juntas, cerca de 1 minuto depois.</Hint>
     </Panel>
   );

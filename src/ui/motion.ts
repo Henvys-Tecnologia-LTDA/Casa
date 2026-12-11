@@ -33,3 +33,6 @@ export const dialogOut = FadeOut.duration(DUR.fast);
 
 // Visto do checkbox.
 export const checkIn = ZoomIn.duration(DUR.fast).easing(EASE);
+
+// Linha concluída sai encolhendo (mercado/tarefas); com reduced motion, quem usa troca por fade.
+export const rowOut = FadeOut.duration(220).easing(EASE_IN);

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useData } from '@/data/DataProvider';
-import { balance, budgetState, byPrio, optsOf, PARCELAS, PHASES, stats, sub, TABS } from '@/lib/calc';
+import { balance, budgetState, byPrio, optsOf, PARCELAS, PHASES, stats, TABS } from '@/lib/calc';
 import { textoLista } from '@/lib/compartilhar';
 import { money, norm, plural } from '@/lib/format';
 import type { Item, Section, ShopList } from '@/lib/types';
@@ -72,7 +72,6 @@ export function ShopHome({ list }: { list: ShopList }) {
               <ViewHead title={list === 'casa' ? 'Por etapa' : 'Atalhos'} sub={list === 'casa' ? 'O que precisa estar pronto antes de entrar na casa.' : undefined} style={{ marginTop: 6 }} />
               <FocusCards list={list} items={items} />
               <DuoPanel items={items} />
-              <HotList list={list} items={items} />
             </>
           ) : null}
         </>
@@ -235,15 +234,3 @@ export function DuoPanel({ items }: { items: Item[] }) {
   );
 }
 
-function HotList({ list, items }: { list: ShopList; items: Item[] }) {
-  const hot = items.filter(i => !i.bought && i.priority === 'alta').sort(byPrio);
-  if (!hot.length) return null;
-  const sum = hot.reduce((t, i) => t + sub(i), 0);
-  return (
-    <>
-      <ViewHead title="Prioridade alta" sub={`${plural(hot.length, 'item', 'itens')} ainda sem comprar · ${money(sum)}`} style={{ marginTop: 6 }} />
-      <ItemList items={hot.slice(0, 8)} showSection />
-      {hot.length > 8 ? <Muted size={13.5}>Mais {hot.length - 8} com prioridade alta dentro dos {TABS[list].units}.</Muted> : null}
-    </>
-  );
-}

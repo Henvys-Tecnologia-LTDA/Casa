@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Children, useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useActions, useData } from '@/data/DataProvider';
@@ -18,11 +19,22 @@ import { ACCENT, C, F, R, soft, type TabKey } from './theme';
 // "puxar para atualizar", entrada animada das seções e botão + flutuante.
 
 export function Appear({ i = 0, children, style }: { i?: number; children?: ReactNode; style?: object }) {
+  const reduzido = useReducedMotion();
   return (
-    <Animated.View entering={sectionIn(i)} style={style}>
+    <Animated.View entering={reduzido ? FadeIn.duration(80) : sectionIn(i)} style={style}>
       {children}
     </Animated.View>
   );
+}
+
+function Skeleton({ style }: { style?: object }) {
+  const o = useSharedValue(0.55);
+  const reduzido = useReducedMotion();
+  useEffect(() => {
+    if (!reduzido) o.set(withRepeat(withTiming(1, { duration: 600 }), -1, true));
+  }, [o, reduzido]);
+  const anim = useAnimatedStyle(() => ({ opacity: o.get() }));
+  return <Animated.View style={[{ borderRadius: R.card, backgroundColor: C.sunken }, style, anim]} />;
 }
 
 export function Screen({ tab, children, onFab, fabLabel, inTabs = true, onRefresh }: {
@@ -31,6 +43,8 @@ export function Screen({ tab, children, onFab, fabLabel, inTabs = true, onRefres
   onRefresh?: () => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const sidebar = Platform.OS === 'web' && width >= 1024 && inTabs;
   const { reload } = useActions();
   const [refreshing, setRefreshing] = useState(false);
   const accent = ACCENT[tab];
@@ -42,8 +56,8 @@ export function Screen({ tab, children, onFab, fabLabel, inTabs = true, onRefres
           bottomOffset={24}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: (inTabs ? 110 : 110 + insets.bottom),
-            gap: 18, width: '100%', maxWidth: 1080, alignSelf: 'center',
+            paddingTop: insets.top + 14, paddingHorizontal: 16, paddingLeft: sidebar ? 232 : 16, paddingBottom: (sidebar ? 40 : inTabs ? 110 : 110 + insets.bottom),
+            gap: 18, width: '100%', maxWidth: sidebar ? 1240 : 1080, alignSelf: 'center',
           }}
           refreshControl={
             <RefreshControl
@@ -116,7 +130,6 @@ export function AppHeader() {
             </Txt>
           </View>
         </View>
-        <IconBtn icon="clock" label="O que mudou" onPress={() => router.push('/atividade')} />
         <IconBtn icon="search" label="Buscar em tudo" onPress={search.open} />
         <IconBtn icon="sliders" label="Ajustes do casal" onPress={() => router.push('/ajustes')} />
       </View>
@@ -154,7 +167,7 @@ export function Loading() {
     <View style={{ gap: 12 }}>
       <Txt w="medium" size={22}>Carregando a lista de vocês…</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {[0, 1, 2, 3].map(k => <View key={k} style={{ width: '48%', height: 130, borderRadius: R.card, backgroundColor: C.sunken }} />)}
+        {[0, 1, 2, 3].map(k => <Skeleton key={k} style={{ width: '48%', height: 130 }} />)}
       </View>
     </View>
   );

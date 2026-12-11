@@ -10,6 +10,19 @@ npm install
 npx expo start --web
 ```
 
+## Testes
+
+```bash
+npm run typecheck
+npx eslint src
+npm test            # backup JSON (montar, reler, wi-fi fora, restauração só dos ausentes)
+npm run test:calc   # simulador; precisa do HTML original como argumento
+```
+
+A navegação principal é Hoje · Casa · Dinheiro · Rotina · Mais; Console, Apê e Viagem são fases
+(aparecem em Mais e podem ser fixadas nas configurações). Em Ajustes → Exportar há o backup JSON
+completo com restauração segura (insere só o que falta, nunca apaga nem sobrescreve).
+
 ## Publicar
 
 - **Web (Vercel):** cada push na `main` gera um deploy. A configuração está em `vercel.json`

@@ -22,6 +22,10 @@ import { ExportPanel } from './ExportPanel';
 import { NotifyPanel } from './NotifyPanel';
 import { TemaPanel } from './TemaPanel';
 
+function inviteStillValid(expiresAt: string): boolean {
+  return new Date(expiresAt).getTime() > Date.now();
+}
+
 // Ajustes do casal (nomes, renda, tetos) + convite, membros, trocar de casal e sair.
 export function SettingsScreen() {
   const d = useData();
@@ -169,7 +173,7 @@ export function SettingsScreen() {
       <Panel title="Convidar para este casal" icon="heart">
         <Muted>Quem entrar com este código vê e edita tudo deste casal, em tempo real. Mande só para o seu par.</Muted>
         {h?.invite_expires_at ? (
-          <Muted>{new Date(h.invite_expires_at).getTime() > Date.now()
+          <Muted>{inviteStillValid(h.invite_expires_at)
             ? `Este código vale até ${new Date(h.invite_expires_at).toLocaleDateString('pt-BR')}. Depois disso, gere um novo.`
             : 'Este código já expirou. Gere um novo para convidar.'}</Muted>
         ) : null}

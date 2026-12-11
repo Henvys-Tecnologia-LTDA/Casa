@@ -27,17 +27,12 @@ export function isNetErr(e: unknown): boolean {
 // trabalho e o corpo das notas de Wi-Fi. Sem internet essas telas mostram vazio/zero e os
 // valores voltam no primeiro carregamento online. A fila de operações não é filtrada:
 // filtrar ali perderia escrita do usuário feita offline.
-function sanitizeCache(c: Cache): Cache {
-  return {
-    ...c,
-    household: c.household
-      ? { ...c.household, invite_code: '', renda: 0, budget_casa: 0, budget_switch: 0, work_a: '', work_b: '' }
-      : null,
-    t: {
-      ...c.t,
-      notes: (c.t.notes ?? []).map(n => (n.kind === 'wifi' ? { ...n, body: '' } : n)),
-    },
-  };
+export function sanitizeCache(c: Cache): Cache {
+  const household = c.household
+    ? { ...c.household, invite_code: '', renda: 0, budget_casa: 0, budget_switch: 0, work_a: '', work_b: '' }
+    : null;
+  const notes = (c.t?.notes ?? []).map(n => (n.kind === 'wifi' ? { ...n, body: '' } : n));
+  return { ...c, household, t: { ...c.t, notes } };
 }
 
 export async function loadCache(hid: string): Promise<Cache | null> {

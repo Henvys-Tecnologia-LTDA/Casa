@@ -9,9 +9,15 @@
       "@/assets/*": [
         "./assets/*"
       ]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
-  "exclude": ["node_modules", "scripts", "dist", "supabase/functions"],
+  "exclude": [
+    "node_modules",
+    "scripts",
+    "dist",
+    "supabase/functions"
+  ],
   "include": [
     "**/*.ts",
     "**/*.tsx"

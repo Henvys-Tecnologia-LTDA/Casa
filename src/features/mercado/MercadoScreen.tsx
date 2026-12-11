@@ -9,6 +9,7 @@ import type { Grocery } from '@/lib/types';
 import { Atalho } from '@/ui/Atalho';
 import { Btn, CheckBox, Empty, Field, Label, Muted, Txt } from '@/ui/kit';
 import { BackBar, Loading, Screen } from '@/ui/Screen';
+import { SwipeRow } from '@/ui/SwipeRow';
 import { compartilhar } from '@/ui/share';
 import { C, R } from '@/ui/theme';
 import { useToast } from '@/ui/Toast';
@@ -123,7 +124,7 @@ function Linha({ g, first }: { g: Grocery; first: boolean }) {
   async function marcar(v: boolean) {
     try { await update('groceries', g.id, { done: v, done_at: v ? new Date().toISOString() : null }); } catch (e: any) { toast(e?.message || 'Não foi possível salvar.', 'x'); }
   }
-  return (
+  const linha = (
     <Pressable onPress={() => sheets.open({ kind: 'grocery', g })}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.line, backgroundColor: pressed ? C.pressed : C.surface })}>
       <CheckBox checked={g.done} onChange={marcar} label={`No carrinho: ${g.text}`} />
@@ -135,4 +136,6 @@ function Linha({ g, first }: { g: Grocery; first: boolean }) {
       {quem && !g.done ? <Muted size={12}>{quem}</Muted> : null}
     </Pressable>
   );
+  // Deslizar para a direita põe no carrinho (ou tira, se já estiver).
+  return <SwipeRow onSwipe={() => marcar(!g.done)} label={g.done ? 'Tirar do carrinho' : 'Pôr no carrinho'}>{linha}</SwipeRow>;
 }

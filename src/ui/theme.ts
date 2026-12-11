@@ -32,7 +32,7 @@ const CLARO = {
   s4: '#eda100',
   grid: '#EBDDD9',
   axis: '#D3C2BD',
-  placeholder: '#A39A90',
+  placeholder: '#7A7166',
   pressed: '#FBF0EC',
   backdrop: 'rgba(20,14,12,0.45)',
   shadow: '#2A2320',
@@ -61,7 +61,7 @@ const ESCURO_CORES: typeof CLARO = {
   s4: '#F2B937',
   grid: '#3A312E',
   axis: '#5A4E4A',
-  placeholder: '#7E726B',
+  placeholder: '#A79A91',
   pressed: '#302826',
   backdrop: 'rgba(0,0,0,0.6)',
   shadow: '#000000',
@@ -70,8 +70,8 @@ const ESCURO_CORES: typeof CLARO = {
 // As duas paletas, para o que desenha os dois temas de uma vez (o widget da tela de início).
 export const PALETA = { claro: CLARO, escuro: ESCURO_CORES };
 
-const ACCENT_CLARO: Record<TabKey, string> = { casa: '#D9473F', switch: '#B83A62', ape: '#55804A', mudanca: '#A8612F', viagem: '#8C4F79', dinheiro: '#8A6512' };
-const ACCENT_ESCURO: Record<TabKey, string> = { casa: '#EE6A62', switch: '#E06A92', ape: '#84B577', mudanca: '#D58A52', viagem: '#C07FAE', dinheiro: '#C9A04A' };
+const ACCENT_CLARO: Record<TabKey, string> = { hoje: '#C94F42', casa: '#D9473F', switch: '#B83A62', ape: '#55804A', mudanca: '#A8612F', viagem: '#8C4F79', dinheiro: '#8A6512', mais: '#6C655B' };
+const ACCENT_ESCURO: Record<TabKey, string> = { hoje: '#F07A6E', casa: '#EE6A62', switch: '#E06A92', ape: '#84B577', mudanca: '#D58A52', viagem: '#C07FAE', dinheiro: '#C9A04A', mais: '#B3A79F' };
 
 /* ---------- tema: automático (o do aparelho), claro ou escuro ---------- */
 // A escolha fica em cada aparelho (Ajustes). C e ACCENT são sempre os mesmos objetos, com as cores
@@ -197,4 +197,4 @@ export function alpha(hex: string, a: number): string {
 
 export const soft = (accent: string) => mix(accent, 14);
 
-export const R = { card: 3, input: 4, icon: 8, pill: 999 };
+export const R = { card: 14, input: 10, icon: 12, pill: 999 };

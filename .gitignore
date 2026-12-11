@@ -47,3 +47,8 @@ example
 # dados exportados da página e contas de teste (não versionar)
 .migration-data/
 
+
+# segredos nunca no git
+.env
+.env.*
+!.env.example
