@@ -12,6 +12,8 @@ export interface Household {
   id: string;
   name: string;
   invite_code: string;
+  /** Quando o código de convite expira (null em cache antigo). */
+  invite_expires_at: string | null;
   photo: string;
   tabs: Partial<Record<TabKey, TabCfg>>;
   name_a: string;

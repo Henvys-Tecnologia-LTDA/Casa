@@ -22,15 +22,33 @@ export function isNetErr(e: unknown): boolean {
   return /failed to fetch|network request failed|networkerror|network error|fetch failed|load failed|timed? ?out|aborted/i.test(`${x?.name ?? ''} ${x?.message ?? ''}`);
 }
 
+// O cache fica em texto puro no aparelho (AsyncStorage/localStorage), então o que é segredo
+// ou dado financeiro/endereço não entra nele: código de convite, renda, tetos, endereços de
+// trabalho e o corpo das notas de Wi-Fi. Sem internet essas telas mostram vazio/zero e os
+// valores voltam no primeiro carregamento online. A fila de operações não é filtrada:
+// filtrar ali perderia escrita do usuário feita offline.
+function sanitizeCache(c: Cache): Cache {
+  return {
+    ...c,
+    household: c.household
+      ? { ...c.household, invite_code: '', renda: 0, budget_casa: 0, budget_switch: 0, work_a: '', work_b: '' }
+      : null,
+    t: {
+      ...c.t,
+      notes: (c.t.notes ?? []).map(n => (n.kind === 'wifi' ? { ...n, body: '' } : n)),
+    },
+  };
+}
+
 export async function loadCache(hid: string): Promise<Cache | null> {
   try {
     const v = await AsyncStorage.getItem(cacheKey(hid));
-    return v ? (JSON.parse(v) as Cache) : null;
+    return v ? sanitizeCache(JSON.parse(v) as Cache) : null;
   } catch { return null; }
 }
 
 export function saveCache(hid: string, c: Cache) {
-  AsyncStorage.setItem(cacheKey(hid), JSON.stringify(c)).catch(() => {});
+  AsyncStorage.setItem(cacheKey(hid), JSON.stringify(sanitizeCache(c))).catch(() => {});
 }
 
 export async function loadFila(hid: string): Promise<Op[]> {

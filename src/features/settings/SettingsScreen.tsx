@@ -168,6 +168,11 @@ export function SettingsScreen() {
 
       <Panel title="Convidar para este casal" icon="heart">
         <Muted>Quem entrar com este código vê e edita tudo deste casal, em tempo real. Mande só para o seu par.</Muted>
+        {h?.invite_expires_at ? (
+          <Muted>{new Date(h.invite_expires_at).getTime() > Date.now()
+            ? `Este código vale até ${new Date(h.invite_expires_at).toLocaleDateString('pt-BR')}. Depois disso, gere um novo.`
+            : 'Este código já expirou. Gere um novo para convidar.'}</Muted>
+        ) : null}
         <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 10, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line }}>
           <Txt w="medium" size={30} style={{ letterSpacing: 6, fontFamily: F.medium }} lines={1}>{code || '—'}</Txt>
         </View>

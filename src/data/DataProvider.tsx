@@ -424,7 +424,7 @@ export function DataProvider({ hid, children }: { hid: string; children: ReactNo
     const { data, error } = await supabase.rpc('regenerate_invite', { p_household: hid });
     if (error) throw new Error(friendlyError(error));
     const code = String(data || '');
-    store.set(s => (s.household ? { ...s, household: { ...s.household, invite_code: code } } : s));
+    store.set(s => (s.household ? { ...s, household: { ...s.household, invite_code: code, invite_expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString() } } : s));
     return code;
   }, [hid, store]);
 
