@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActions, useData } from '@/data/DataProvider';
-import { hasPaid, sub } from '@/lib/calc';
+import { ShareFields } from '@/features/money/ShareFields';
+import { hasPaid, pctA, sub } from '@/lib/calc';
 import { dayToInput, fmtInput, inputToDay, inputToYm, money, nextYm, parsePrice, safeUrl, ymToInput } from '@/lib/format';
-import type { Who } from '@/lib/types';
+import type { ShareKind, Who } from '@/lib/types';
 import { DayField, IntField, MoneyField, MonthField } from '@/ui/fields';
 import { AccentCtx, Btn, Chip, ErrText, Field, Grid2, Hint, Seg, Toggle } from '@/ui/kit';
 import { Sheet, Spacer } from '@/ui/Sheet';
@@ -27,6 +28,8 @@ export function BuySheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [gift, setGift] = useState(!!it?.gift);
   const [paid, setPaid] = useState(it && hasPaid(it) ? fmtInput(it.paid) : '');
   const [payer, setPayer] = useState<Who>(it?.payer || '');
+  const [shareKind, setShareKind] = useState<ShareKind>(it?.share_kind || (it && d.listOfItem(it) === 'switch' ? 'pessoal' : 'compartilhado'));
+  const [shareAPct, setShareAPct] = useState(String(it ? pctA(it) : 50));
   const [parc, setParc] = useState(String(Number(it?.parcelas) || 1));
   const [start, setStart] = useState(ymToInput(it?.parc_start || nextYm(it?.bought_at)));
   const [garantia, setGarantia] = useState(dayToInput(it?.warranty_until));
@@ -52,6 +55,7 @@ export function BuySheet({ id, onClose }: { id: string; onClose: () => void }) {
       await update('items', it.id, {
         gift, paid: gift ? null : paidN, payer, parcelas: nn, parc_start: nn > 1 ? (inputToYm(start) || nextYm(it.bought_at)) : '',
         warranty_until: gar || null, manual: man,
+        share_kind: shareKind, share_a_pct: shareKind === 'compartilhado' ? Math.min(100, Math.max(0, parseInt(shareAPct, 10) || 0)) : 50,
       });
       onClose();
       const eco = !gift && paidN != null ? sub(it) - paidN : gift ? sub(it) : 0;
@@ -76,6 +80,7 @@ export function BuySheet({ id, onClose }: { id: string; onClose: () => void }) {
             hint={`Previsto: ${money(sub(it))}. Deixe em branco para usar o previsto.`} autoFocus />
         ) : null}
         <Seg label="Quem pagou" value={payer} onChange={setPayer} options={[['a', d.nm('a')], ['b', d.nm('b')], ['ambos', 'Os dois']]} />
+        <ShareFields kind={shareKind} onKind={setShareKind} pct={shareAPct} onPct={setShareAPct} nameA={d.nm('a')} />
         {!gift ? (
           <Grid2>
             <IntField label="Parcelado em quantas vezes" value={parc} onChange={setParc} />

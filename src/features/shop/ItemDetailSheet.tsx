@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
 import { useActions, useData } from '@/data/DataProvider';
-import { dueInfo, effective, hasPaid, optsOf, PARCELAS, PHASE, PRIO, qtyOf, spentOf, sub, thumbOf } from '@/lib/calc';
+import { dueInfo, effective, hasPaid, optsOf, PARCELAS, PHASE, PRIO, qtyOf, SHARE_KIND_L, spentOf, sub, thumbOf } from '@/lib/calc';
 import { dateBR, dayLabel, hostOf, money, safeUrl } from '@/lib/format';
 import { cabe, cabeTxt, cmInput, medidasTxt } from '@/lib/medidas';
 import type { ItemOption } from '@/lib/types';
@@ -147,6 +147,7 @@ function Inner({ id, onClose, visible }: { id: string; onClose: () => void; visi
                 {it.gift ? 'Presente' : hasPaid(it) ? money(it.paid) : 'valor não anotado'}
                 {Math.abs(eco) > 0.5 ? <Txt color={eco > 0 ? C.ok : C.hi}>{` (${eco > 0 ? 'economia de' : 'acima em'} ${money(Math.abs(eco))})`}</Txt> : null}
                 {d.whoLabel(it.payer) ? ` · ${d.whoLabel(it.payer)}` : ''}
+                {it.share_kind && it.share_kind !== 'compartilhado' ? ` · ${SHARE_KIND_L[it.share_kind]}, fora do acerto` : ''}
               </Txt>
               <Btn label={hasPaid(it) || it.payer || it.gift ? 'Alterar' : 'Anotar'} kind="ghost" size="xs" onPress={() => sheets.open({ kind: 'buy', id: it.id })} />
             </View>

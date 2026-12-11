@@ -2,7 +2,7 @@
 // gastos do mês, da planilha, do texto do WhatsApp e do widget do Android.
 // Uso: npx tsx scripts/check-novidades.ts
 import { frase, porDia, rotuloDia } from '../src/lib/atividade';
-import { acerto, agenda, gastosPorMes } from '../src/lib/calc';
+import { acerto, agenda, balance, gastosPorMes } from '../src/lib/calc';
 import { textoLista, textoTarefas } from '../src/lib/compartilhar';
 import { contasDoMes, situacao, vencimento } from '../src/lib/contas';
 import { marcos, novos } from '../src/lib/marcos';
@@ -42,6 +42,37 @@ console.log('Acerto do casal');
   check(r2.diff === -200, 'se B passar a mais (500), agora A passa 200 para B');
   const r3 = acerto(items, [{ ...base, id: 'x', payer: 'a', amount: 100, note: '', by_user: null }]);
   check(r3.diff === 400, 'acerto de A para B aumenta o que B deve');
+}
+
+console.log('Acerto: natureza do gasto (compartilhado/pessoal/presente)');
+{
+  // Sem share_kind/share_a_pct (dado antigo, de antes desta coluna existir): vira compartilhado 50/50,
+  // igual ao comportamento de antes — não pode virar "pessoal" por engano.
+  const r0 = acerto([item('sofa', 's', { bought: true, paid: 300, payer: 'a' })], []);
+  check(r0.diff === 150, `share_kind/share_a_pct ausentes = compartilhado 50/50 (diff=${r0.diff})`);
+
+  // Compartilhado 70% A / 30% B, A pagou 300 → B deve 90 (não 150).
+  const r1 = acerto([item('tv', 's', { bought: true, paid: 300, payer: 'a', share_kind: 'compartilhado', share_a_pct: 70 })], []);
+  check(r1.diff === 90, `compartilhado 70/30, A pagou (diff=${r1.diff})`);
+
+  // payer "ambos" com 70/30: cada um pagou 150; A devia 210 (70% de 300) → A deve 60 para B.
+  const r2 = acerto([item('geladeira', 's', { bought: true, paid: 300, payer: 'ambos', share_kind: 'compartilhado', share_a_pct: 70 })], []);
+  check(r2.diff === -60, `ambos com 70/30 (diff=${r2.diff})`);
+
+  // Pessoal: jogo de R$ 300 pago por A não gera dívida nenhuma, mas conta em personal.a.
+  const b0 = balance([item('jogo', 's', { bought: true, paid: 300, payer: 'a', share_kind: 'pessoal' })]);
+  check(b0.diff === 0 && b0.personal.a === 300, `compra pessoal fora do acerto (diff=${b0.diff}, personal.a=${b0.personal.a})`);
+
+  // Presente: idem, fora do acerto e fora de "quem deve" — não aparece como gasto do outro.
+  const b1 = balance([item('flores', 's', { bought: true, paid: 80, payer: 'b', share_kind: 'presente' })]);
+  check(b1.diff === 0 && b1.personal.b === 80, `presente fora do acerto (diff=${b1.diff}, personal.b=${b1.personal.b})`);
+
+  // Mistura: uma compartilhada (B deve 150 para A) e uma pessoal paga por A (fora) → diff só da compartilhada.
+  const r3 = acerto([
+    item('sofa', 's', { bought: true, paid: 300, payer: 'a' }),
+    item('fone', 's', { bought: true, paid: 500, payer: 'a', share_kind: 'pessoal' }),
+  ], []);
+  check(r3.diff === 150, `pessoal não entra, só a compartilhada conta (diff=${r3.diff})`);
 }
 
 console.log('Agenda da mudança');
@@ -97,6 +128,11 @@ console.log('Acerto com viagens');
   const cost = (id: string, amount: number, payer: string, paid = true) => ({ ...base, id, trip_id: 'v', descr: id, cat: 'outros', amount, parcelas: 1, parc_start: '', paid, payer }) as any;
   const r = acerto(items, [], [cost('voo', 300, 'b'), cost('hotel', 200, 'ambos'), cost('passeio', 999, 'a', false)]);
   check(r.a === 1100 && r.b === 800 && r.diff === 150, `custo pago por B entra, "os dois" divide, o não pago fica de fora (${JSON.stringify({ a: r.a, b: r.b, diff: r.diff })})`);
+
+  // Custo de viagem pessoal (ex.: souvenir individual), mesmo pago: não muda o acerto, mas soma em personal.
+  const souvenir = { ...base, id: 'souvenir', trip_id: 'v', descr: 'souvenir', cat: 'outros', amount: 500, parcelas: 1, parc_start: '', paid: true, payer: 'a', share_kind: 'pessoal' } as any;
+  const r2 = acerto(items, [], [cost('voo', 300, 'b'), souvenir]);
+  check(r2.a === 1000 && r2.b === 700 && r2.diff === 150 && r2.personal.a === 500, `custo de viagem pessoal fica fora do acerto, mas soma em personal (${JSON.stringify({ a: r2.a, b: r2.b, diff: r2.diff, personalA: r2.personal.a })})`);
 }
 
 console.log('Gastos do mês');
@@ -194,6 +230,10 @@ console.log('Contas da casa');
   const items = [item('sofa', 's', { bought: true, paid: 1000, payer: 'a' })];
   const r = acerto(items, [], [], [{ amount: 200, payer: 'b' }, { amount: 100, payer: 'ambos' }]);
   check(r.a === 1050 && r.b === 250 && r.diff === 400, `contas pagas entram no acerto (${JSON.stringify({ a: r.a, b: r.b, diff: r.diff })})`);
+
+  // Conta fixa pessoal (ex.: assinatura individual paga pela conta da casa): fora do acerto.
+  const r2 = acerto(items, [], [], [{ amount: 200, payer: 'b' }, { amount: 90, payer: 'a', share_kind: 'pessoal' }]);
+  check(r2.a === 1000 && r2.b === 200 && r2.diff === 400 && r2.personal.a === 90, `conta fixa pessoal fica fora do acerto (${JSON.stringify({ a: r2.a, b: r2.b, diff: r2.diff, personalA: r2.personal.a })})`);
 }
 
 console.log('Medidas: cabe?');

@@ -4,7 +4,7 @@ import {
   addM, daysUntil, diffM, money, nextYm, validYm, ymOf,
 } from './format';
 import type {
-  Apartment, BillPayment, Goal, GoalDeposit, Item, ItemOption, PackingItem, Section, Settlement, ShopList, Task, Trip, TripCost, TripDeposit,
+  Apartment, BillPayment, Goal, GoalDeposit, Item, ItemOption, PackingItem, Section, Settlement, Shareable, ShareKind, ShopList, Task, Trip, TripCost, TripDeposit,
 } from './types';
 
 export const PARCELAS = 10;
@@ -34,6 +34,8 @@ export const PHASES: [Exclude<Item['phase'], ''>, string][] = [['antes', 'Antes 
 export const PHASE: Record<string, string> = Object.fromEntries(PHASES);
 export const STATUS: [Apartment['status'], string][] = [['visitar', 'Quero visitar'], ['visitado', 'Já visitamos'], ['proposta', 'Proposta feita'], ['descartado', 'Descartado']];
 export const STATUS_L: Record<string, string> = Object.fromEntries(STATUS);
+export const SHARE_KINDS: [ShareKind, string][] = [['compartilhado', 'Compartilhado'], ['pessoal', 'Pessoal'], ['presente', 'Presente']];
+export const SHARE_KIND_L: Record<string, string> = Object.fromEntries(SHARE_KINDS);
 
 /* ---------- compras (Casa e Switch 2) ---------- */
 
@@ -70,40 +72,63 @@ export function budgetState(projected: number, budget: number) {
   return { r, cls, text: r > 1 ? `passa ${money(projected - budget)}` : `sobra ${money(budget - projected)}` };
 }
 
-export function balance(items: Item[]) {
-  let a = 0, b = 0, none = 0;
-  for (const i of items) {
-    if (!i.bought) continue;
-    const v = spentOf(i);
-    if (i.payer === 'a') a += v;
-    else if (i.payer === 'b') b += v;
-    else if (i.payer === 'ambos') { a += v / 2; b += v / 2; } else none += v;
+// share_a_pct ausente (linha antiga, backup sem o campo, dado parcial) vira 50 — o mesmo 50/50
+// que o cálculo já assumia implicitamente antes desta natureza de gasto existir.
+export const pctA = (s: Partial<Pick<Shareable, 'share_a_pct'>>) => {
+  const n = Number(s.share_a_pct);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
+};
+// share_kind ausente (mesmos casos acima) vira "compartilhado": nunca tratamos dado antigo como
+// pessoal/presente por engano.
+const kindOf = (s: Partial<Pick<Shareable, 'share_kind'>>): ShareKind => s.share_kind || 'compartilhado';
+
+export interface Balance {
+  a: number; b: number; none: number; diff: number;
+  /** Gasto pessoal/presente, fora do acerto, por quem pagou (para mostrar separado, sem somar na dívida). */
+  personal: { a: number; b: number; ambos: number; none: number };
+}
+const newBalance = (): Balance => ({ a: 0, b: 0, none: 0, diff: 0, personal: { a: 0, b: 0, ambos: 0, none: 0 } });
+
+/**
+ * Soma um gasto já pago/comprado ao acerto: "compartilhado" entra dividido por share_a_pct (quem
+ * pagou adiantou a parte do outro); "pessoal" e "presente" só somam em personal, sem gerar dívida.
+ */
+function addShare(acc: Balance, v: number, s: Partial<Shareable> & { payer: Item['payer'] }) {
+  if (kindOf(s) !== 'compartilhado') {
+    const p = acc.personal;
+    if (s.payer === 'a') p.a += v; else if (s.payer === 'b') p.b += v; else if (s.payer === 'ambos') p.ambos += v; else p.none += v;
+    return;
   }
-  return { a, b, none, diff: (a - b) / 2 };
+  // Sem "quem pagou": fica só em none, sem entrar na dívida (nem como devido, nem como pago).
+  if (!s.payer) { acc.none += v; return; }
+  const oweA = v * pctA(s) / 100;
+  const paidA = s.payer === 'a' ? v : s.payer === 'ambos' ? v / 2 : 0;
+  const paidB = s.payer === 'b' ? v : s.payer === 'ambos' ? v / 2 : 0;
+  acc.a += paidA; acc.b += paidB;
+  acc.diff += paidA - oweA;
+}
+
+export function balance(items: Item[]): Balance {
+  const acc = newBalance();
+  for (const i of items) if (i.bought) addShare(acc, spentOf(i), i);
+  return acc;
 }
 
 /**
- * Acerto do casal (como o Splitwise): junta as compras, os custos de viagem e as contas fixas pagas, com "quem pagou", e desconta
- * os acertos já feitos. diff > 0: a pessoa B passa diff para A; diff < 0: A passa para B.
+ * Acerto do casal (como o Splitwise): junta as compras, os custos de viagem e as contas fixas pagas,
+ * com "quem pagou", e desconta os acertos já feitos. Só a parte "compartilhado" de cada gasto entra
+ * na dívida — "pessoal" e "presente" ficam de fora (base.personal). diff > 0: a pessoa B passa diff
+ * para A; diff < 0: A passa para B.
  */
-export function acerto(items: Item[], settlements: Settlement[], costs: TripCost[] = [], contas: Pick<BillPayment, 'amount' | 'payer'>[] = []) {
+export function acerto(
+  items: Item[], settlements: Settlement[], costs: TripCost[] = [],
+  contas: (Pick<BillPayment, 'amount' | 'payer'> & Partial<Shareable>)[] = [],
+) {
   const base = balance(items);
-  // Custos de viagem já pagos contam como as compras ("os dois" = metade para cada).
-  for (const c of costs) {
-    if (!c.paid) continue;
-    const v = Number(c.amount) || 0;
-    if (c.payer === 'a') base.a += v;
-    else if (c.payer === 'b') base.b += v;
-    else if (c.payer === 'ambos') { base.a += v / 2; base.b += v / 2; } else base.none += v;
-  }
+  // Custos de viagem já pagos contam como as compras.
+  for (const c of costs) if (c.paid) addShare(base, Number(c.amount) || 0, c);
   // Contas fixas pagas no mês (aluguel, luz…), do mesmo jeito.
-  for (const p of contas) {
-    const v = Number(p.amount) || 0;
-    if (p.payer === 'a') base.a += v;
-    else if (p.payer === 'b') base.b += v;
-    else if (p.payer === 'ambos') { base.a += v / 2; base.b += v / 2; } else base.none += v;
-  }
-  base.diff = (base.a - base.b) / 2;
+  for (const p of contas) addShare(base, Number(p.amount) || 0, p);
   let deA = 0, deB = 0; // o que cada um já passou para o outro
   for (const s of settlements) {
     const v = Number(s.amount) || 0;

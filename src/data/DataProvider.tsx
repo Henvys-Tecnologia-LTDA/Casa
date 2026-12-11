@@ -42,7 +42,7 @@ const DEFAULTS: { [K in TableName]: Partial<RowOf<K>> } = {
   items: {
     price: 0, qty: 1, priority: 'media', phase: '', coop: false, notes: '', image: '', store: '', link: '', options: [], chosen: '',
     bought: false, gift: false, paid: null, payer: '', parcelas: 1, parc_start: '', bought_by: null, bought_at: null, estimado: false,
-    width: 0, depth: 0, height: 0, space: 0, warranty_until: null, manual: '',
+    width: 0, depth: 0, height: 0, space: 0, warranty_until: null, manual: '', share_kind: 'compartilhado', share_a_pct: 50,
   },
   tasks: {
     phase: '', who: '', due: null, notes: '', done: false, done_by: null, done_at: null,
@@ -54,7 +54,7 @@ const DEFAULTS: { [K in TableName]: Partial<RowOf<K>> } = {
     itbi: 3, cartorio: 1.5, notes: '', image: '', likes: [], favorite: false,
   },
   trips: { destination: '', start_date: null, end_date: null, status: 'planejando', people: 2, notes: '', image: '', likes: [] },
-  trip_costs: { descr: '', cat: 'outros', amount: 0, parcelas: 1, parc_start: '', paid: false, payer: '' },
+  trip_costs: { descr: '', cat: 'outros', amount: 0, parcelas: 1, parc_start: '', paid: false, payer: '', share_kind: 'compartilhado', share_a_pct: 50 },
   trip_deposits: { by_user: null },
   packing_items: { done: false },
   goals: { target: 0, deadline: '' },
@@ -65,7 +65,7 @@ const DEFAULTS: { [K in TableName]: Partial<RowOf<K>> } = {
   inspirations: { image: '', link: '', note: '', sort_order: 0 },
   notes: { kind: 'nota', body: '', phone: '', sort_order: 0 },
   bills: { amount: 0, due_day: 10, payer: '', active: true },
-  bill_payments: { payer: '', by_user: null },
+  bill_payments: { payer: '', by_user: null, share_kind: 'compartilhado', share_a_pct: 50 },
   groceries: { qty: '', cat: 'outros', done: false, done_at: null, by_user: null },
   trip_plans: { day: null, hour: '', link: '', image: '', sort_order: 0 },
 };
@@ -83,7 +83,7 @@ const NO_UPDATED_AT = new Set<TableName>(['trip_deposits', 'goal_deposits', 'set
 // O Postgres manda "numeric" como número, mas por garantia convertemos textos numéricos.
 const NUMERIC = new Set([
   'price', 'paid', 'budget', 'renda', 'budget_casa', 'budget_switch', 'amount', 'target', 'area', 'entrada', 'fgts',
-  'taxa', 'seguro', 'condo', 'iptu', 'itbi', 'cartorio', 'width', 'depth', 'height', 'space', 'event_id',
+  'taxa', 'seguro', 'condo', 'iptu', 'itbi', 'cartorio', 'width', 'depth', 'height', 'space', 'event_id', 'share_a_pct',
 ]);
 function normalize<T>(row: T): T {
   const r: any = { ...(row as any) };
