@@ -4,6 +4,14 @@ export type Who = '' | 'a' | 'b' | 'ambos';
 export type ShopList = 'casa' | 'switch';
 export type Phase = '' | 'antes' | 'mes1' | 'calma';
 export type Priority = 'alta' | 'media' | 'baixa';
+/**
+ * Natureza do gasto, separada de quem pagou (payer): "compartilhado" entra no acerto do
+ * casal (dividido por share_a_pct); "pessoal" e "presente" só registram o valor, sem gerar
+ * dívida para o outro.
+ */
+export type ShareKind = 'compartilhado' | 'pessoal' | 'presente';
+/** Um gasto que pode ser compartilhado (e em que proporção) ou ficar fora do acerto. */
+export interface Shareable { share_kind: ShareKind; share_a_pct: number }
 
 export type TabKey = 'hoje' | 'casa' | 'dinheiro' | 'mudanca' | 'mais' | 'switch' | 'ape' | 'viagem';
 export interface TabCfg { label?: string; icon?: string; hidden?: boolean }
@@ -68,7 +76,7 @@ export interface ItemOption {
   likes: string[];
 }
 
-export interface Item extends Timestamped {
+export interface Item extends Timestamped, Shareable {
   section_id: string;
   name: string;
   price: number;
@@ -165,7 +173,7 @@ export interface Trip extends Timestamped {
   likes: string[];
 }
 
-export interface TripCost extends Timestamped {
+export interface TripCost extends Timestamped, Shareable {
   trip_id: string;
   descr: string;
   cat: string;
@@ -252,7 +260,7 @@ export interface Bill extends Timestamped {
   active: boolean;
 }
 
-export interface BillPayment extends Base {
+export interface BillPayment extends Base, Shareable {
   bill_id: string;
   /** Mês pago (AAAA-MM). */
   ym: string;

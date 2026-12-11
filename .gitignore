@@ -47,6 +47,9 @@ example
 # dados exportados da página e contas de teste (não versionar)
 .migration-data/
 
+# cache local do Supabase CLI
+supabase/.temp/
+
 
 # segredos nunca no git
 .env

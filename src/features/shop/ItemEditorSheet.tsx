@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useActions, useData } from '@/data/DataProvider';
-import { effective, hasPaid, optsOf, PARCELAS, qtyOf, SHOP } from '@/lib/calc';
+import { ShareFields } from '@/features/money/ShareFields';
+import { effective, hasPaid, optsOf, PARCELAS, pctA, qtyOf, SHOP } from '@/lib/calc';
 import { fmtInput, inputToYm, money, nextYm, normLink, parsePrice, rid, ymToInput } from '@/lib/format';
 import { lerLink, linkIn } from '@/lib/link';
 import { cabe, cabeTxt, cmInput, lerCm } from '@/lib/medidas';
-import type { Item, ItemOption, Phase, Priority, ShopList, Who } from '@/lib/types';
+import type { Item, ItemOption, Phase, Priority, ShareKind, ShopList, Who } from '@/lib/types';
 import { MoneyField, MonthField, IntField } from '@/ui/fields';
 import { Icon } from '@/ui/Icon';
 import { AccentCtx, Btn, Chip, ErrText, Field, Grid2, Hint, IconBtn, Muted, SecTitle, Seg, Toggle, Txt } from '@/ui/kit';
@@ -59,6 +60,9 @@ export function ItemEditorSheet({ item, secId, list, name: name0, pre, onClose }
   const [payer, setPayer] = useState<Who>(item?.payer || '');
   const [parc, setParc] = useState(String(Number(item?.parcelas) || 1));
   const [parcStart, setParcStart] = useState(ymToInput(item?.parc_start || nextYm(item?.bought_at)));
+  // Padrão inteligente por origem: Casa é compartilhado, Console é pessoal (quem já tem item pode trocar).
+  const [shareKind, setShareKind] = useState<ShareKind>(item?.share_kind || (firstSec && d.secById(firstSec)?.list === 'switch' ? 'pessoal' : 'compartilhado'));
+  const [shareAPct, setShareAPct] = useState(String(item ? pctA(item) : 50));
   const photo = usePhotoDraft(item?.image || pre?.image || '');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -157,6 +161,7 @@ export function ItemEditorSheet({ item, secId, list, name: name0, pre, onClose }
         bought_by: bought ? (changed ? me : old?.bought_by ?? null) : null,
         bought_at: bought ? (changed ? new Date().toISOString() : old?.bought_at ?? null) : null,
         estimado: !!(old?.estimado && priceN === Number(old.price)),
+        share_kind: shareKind, share_a_pct: shareKind === 'compartilhado' ? Math.min(100, Math.max(0, parseInt(shareAPct, 10) || 0)) : 50,
         width: dims[0] ?? 0, depth: dims[1] ?? 0, height: dims[2] ?? 0, space: dims[3] ?? 0,
       };
       if (old) await update('items', old.id, data);
@@ -298,6 +303,7 @@ export function ItemEditorSheet({ item, secId, list, name: name0, pre, onClose }
             <Toggle label="Ganhamos de presente" value={gift} onChange={setGift} />
             {!gift ? <MoneyField label="Quanto pagaram no total (R$)" value={paid} onChange={setPaid} placeholder={total > 0 ? fmtInput(total) : '0,00'} /> : null}
             <Seg label="Quem pagou" value={payer} onChange={setPayer} options={[['a', d.nm('a')], ['b', d.nm('b')], ['ambos', 'Os dois']]} />
+            <ShareFields kind={shareKind} onKind={setShareKind} pct={shareAPct} onPct={setShareAPct} nameA={d.nm('a')} />
             {!gift ? (
               <Grid2>
                 <IntField label="Parcelado em quantas vezes" value={parc} onChange={setParc} />

@@ -20,7 +20,8 @@ export function AcertoPanel() {
   const confirm = useConfirm();
   const toast = useToast();
   const r = acerto(d.t.items, d.t.settlements, d.t.trip_costs, d.t.bill_payments);
-  if (!(r.a + r.b + r.none > 0) && !d.t.settlements.length) return null;
+  const pessoalTotal = r.personal.a + r.personal.b + r.personal.ambos + r.personal.none;
+  if (!(r.a + r.b + r.none > 0) && !d.t.settlements.length && pessoalTotal < 0.5) return null;
 
   const quites = Math.abs(r.diff) < 0.5;
   const deve: 'a' | 'b' = r.diff > 0 ? 'b' : 'a';
@@ -75,7 +76,11 @@ export function AcertoPanel() {
         </View>
       ) : null}
       {r.none > 0.5 ? <Hint>{`${money(r.none)} em compras, custos e contas sem “quem pagou” ficam fora da conta.`}</Hint> : null}
-      <Hint>{`Conta as compras com “quem pagou” em ${d.tabLabel('casa')} e ${d.tabLabel('switch')}, os custos já pagos das viagens e as contas da casa pagas. O que é dos dois conta metade para cada um.`}</Hint>
+      {pessoalTotal > 0.5 ? (() => {
+        const porPessoa = (['a', 'b'] as const).filter(k => r.personal[k] > 0.5).map(k => `${d.nm(k)}: ${money(r.personal[k])}`);
+        return <Hint>{`${money(pessoalTotal)} em gastos pessoais ou presentes ficam fora do acerto${porPessoa.length ? ` (${porPessoa.join(', ')})` : ''}.`}</Hint>;
+      })() : null}
+      <Hint>{`Conta as compras com “quem pagou” em ${d.tabLabel('casa')} e ${d.tabLabel('switch')}, os custos já pagos das viagens e as contas da casa pagas, só o que é “compartilhado” — o que é “pessoal” ou “presente” fica fora. O que é dos dois conta pela divisão combinada (50/50 por padrão).`}</Hint>
     </Panel>
   );
 }

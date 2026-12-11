@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActions, useData } from '@/data/DataProvider';
-import { CAT, CATS, TSTATUS } from '@/lib/calc';
+import { ShareFields } from '@/features/money/ShareFields';
+import { CAT, CATS, pctA, TSTATUS } from '@/lib/calc';
 import { dayToInput, fmtInput, inputToDay, inputToYm, money, nextYm, parsePrice, ymToInput } from '@/lib/format';
-import type { Trip, TripCost, Who } from '@/lib/types';
+import type { ShareKind, Trip, TripCost, Who } from '@/lib/types';
 import { DayField, IntField, MoneyField, MonthField } from '@/ui/fields';
 import { AccentCtx, Btn, Chip, ErrText, Field, Grid2, Hint, Seg, Toggle, Txt } from '@/ui/kit';
 import { deletePhotos } from '@/ui/Photo';
@@ -112,6 +113,9 @@ export function CostSheet({ tripId, cost, onClose }: { tripId: string; cost: Tri
   const [parc, setParc] = useState(String(cost?.parcelas || 1));
   const [paid, setPaid] = useState(!!cost?.paid);
   const [payer, setPayer] = useState<Who>(cost?.payer || '');
+  // Custo de viagem é sempre compartilhado por padrão (não tem "origem" como o item da Casa/Console).
+  const [shareKind, setShareKind] = useState<ShareKind>(cost?.share_kind || 'compartilhado');
+  const [shareAPct, setShareAPct] = useState(String(cost ? pctA(cost) : 50));
   const [start, setStart] = useState(ymToInput(cost?.parc_start || nextYm(cost ? trip?.created_at : null)));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -122,6 +126,7 @@ export function CostSheet({ tripId, cost, onClose }: { tripId: string; cost: Tri
     const nn = Math.min(48, n);
     const data: Partial<TripCost> = {
       descr: descr.trim(), cat, amount: v, parcelas: nn, paid, payer: paid ? payer : '', parc_start: nn > 1 ? (inputToYm(start) || nextYm(Date.now())) : '',
+      share_kind: shareKind, share_a_pct: shareKind === 'compartilhado' ? Math.min(100, Math.max(0, parseInt(shareAPct, 10) || 0)) : 50,
     };
     setBusy(true);
     try {
@@ -159,6 +164,7 @@ export function CostSheet({ tripId, cost, onClose }: { tripId: string; cost: Tri
         </Grid2>
         <Toggle label="Já pago" value={paid} onChange={setPaid} />
         {paid ? <Seg label="Quem pagou" value={payer} onChange={setPayer} options={[['a', d.nm('a')], ['b', d.nm('b')], ['ambos', 'Os dois']]} /> : null}
+        {paid ? <ShareFields kind={shareKind} onKind={setShareKind} pct={shareAPct} onPct={setShareAPct} nameA={d.nm('a')} /> : null}
         {v ? <Hint>{n > 1 ? `${n}× de ${money(v / n)}` : `À vista: ${money(v)}`}</Hint> : null}
         <ErrText msg={err} />
       </Sheet>

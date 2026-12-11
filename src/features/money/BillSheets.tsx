@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActions, useData } from '@/data/DataProvider';
+import { pctA } from '@/lib/calc';
 import { CONTAS_COMUNS } from '@/lib/contas';
 import { fmtInput, mLabel, parsePrice } from '@/lib/format';
-import type { Bill, Who } from '@/lib/types';
+import type { Bill, ShareKind, Who } from '@/lib/types';
 import { IntField, MoneyField } from '@/ui/fields';
 import { AccentCtx, Btn, Chip, ErrText, Field, Grid2, Hint, Seg, Toggle } from '@/ui/kit';
 import { Sheet, Spacer, useConfirm } from '@/ui/Sheet';
 import { ACCENT } from '@/ui/theme';
 import { useToast } from '@/ui/Toast';
 import { useApagar } from '@/ui/useApagar';
+
+import { ShareFields } from './ShareFields';
 
 // Conta fixa (nome, valor de costume, dia do vencimento, quem costuma pagar) e o pagamento de um mês.
 
@@ -91,6 +94,9 @@ export function BillPaySheet({ billId, ym, onClose }: { billId: string; ym: stri
   const p = d.t.bill_payments.find(x => x.bill_id === billId && x.ym === ym);
   const [amount, setAmount] = useState(fmtInput(p ? p.amount : b?.amount));
   const [payer, setPayer] = useState<Who>(p?.payer || b?.payer || '');
+  // Conta da casa é sempre compartilhada por padrão.
+  const [shareKind, setShareKind] = useState<ShareKind>(p?.share_kind || 'compartilhado');
+  const [shareAPct, setShareAPct] = useState(String(p ? pctA(p) : 50));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   if (!b) return null;
@@ -98,10 +104,11 @@ export function BillPaySheet({ billId, ym, onClose }: { billId: string; ym: stri
   async function save() {
     const v = parsePrice(amount);
     if (v == null) { setErr('Valor inválido. Escreva algo como 180,00.'); return; }
+    const pct = shareKind === 'compartilhado' ? Math.min(100, Math.max(0, parseInt(shareAPct, 10) || 0)) : 50;
     setBusy(true);
     try {
-      if (p) await update('bill_payments', p.id, { amount: v, payer });
-      else await insert('bill_payments', { bill_id: billId, ym, amount: v, payer, by_user: me });
+      if (p) await update('bill_payments', p.id, { amount: v, payer, share_kind: shareKind, share_a_pct: pct });
+      else await insert('bill_payments', { bill_id: billId, ym, amount: v, payer, by_user: me, share_kind: shareKind, share_a_pct: pct });
       onClose();
       toast(`${b!.name} paga`, 'check');
     } catch (e: any) { setErr(e?.message || 'Não foi possível salvar.'); } finally { setBusy(false); }
@@ -117,6 +124,7 @@ export function BillPaySheet({ billId, ym, onClose }: { billId: string; ym: stri
       </>}>
         <MoneyField label="Quanto pagaram (R$)" value={amount} onChange={setAmount} autoFocus />
         <Seg label="Quem pagou" value={payer} onChange={setPayer} options={[['a', d.nm('a')], ['b', d.nm('b')], ['ambos', 'Os dois']]} />
+        <ShareFields kind={shareKind} onKind={setShareKind} pct={shareAPct} onPct={setShareAPct} nameA={d.nm('a')} />
         <Hint>Com “quem pagou”, entra no acerto do casal. Os dois: metade para cada um.</Hint>
         <ErrText msg={err} />
       </Sheet>

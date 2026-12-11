@@ -4,7 +4,7 @@ import { useData } from '@/data/DataProvider';
 import { hasPaid, optsOf, PHASE, PRIO, qtyOf, spentOf, sub, thumbOf } from '@/lib/calc';
 import { hostOf, money, safeUrl } from '@/lib/format';
 import { cabe } from '@/lib/medidas';
-import type { Item } from '@/lib/types';
+import type { Item, ShareKind } from '@/lib/types';
 import { Icon } from '@/ui/Icon';
 import { CheckBox, Muted, Pill, Tag, Txt, useAccent } from '@/ui/kit';
 import { Photo } from '@/ui/Photo';
@@ -33,6 +33,7 @@ export function ItemRow({ item, showSection, first }: { item: Item; showSection?
   const by = item.bought ? d.memberName(item.bought_by) : '';
   const nCom = useComentarios(item.id);
   const fit = item.bought ? null : cabe(item);
+  const kind: ShareKind = item.share_kind || 'compartilhado';
 
   return (
     <Pressable
@@ -54,6 +55,8 @@ export function ItemRow({ item, showSection, first }: { item: Item; showSection?
           {list === 'switch' && item.coop ? <Tag label="A dois" icon="users" /> : null}
           {opts.length > 1 && !item.chosen && !item.bought ? <Pill label={`${opts.length} opções`} kind="acc" /> : null}
           {item.gift && item.bought ? <Tag label="Presente" icon="gift" /> : null}
+          {item.bought && kind === 'pessoal' ? <Tag label="Pessoal" icon="wallet" /> : null}
+          {item.bought && kind === 'presente' ? <Tag label="Fora do acerto" icon="heart" /> : null}
           {fit && !fit.ok ? <Pill label="Não cabe" kind="alta" icon="ruler" /> : null}
           {nCom ? <Tag label={String(nCom)} icon="chat" /> : null}
           {by ? <Txt w="semibold" size={13} color={C.ok}>por {by}</Txt> : null}
