@@ -15,12 +15,29 @@ const CORS = {
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
 const MAX_BYTES = 3_000_000; // a página de um produto na Amazon tem quase 2 MB
 
-async function loggedIn(req: Request): Promise<boolean> {
+async function loggedIn(req: Request): Promise<string | null> {
   const auth = req.headers.get('Authorization') ?? '';
-  if (!auth.startsWith('Bearer ')) return false;
+  if (!auth.startsWith('Bearer ')) return null;
   const apikey = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '';
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { Authorization: auth, apikey } });
-  return res.ok;
+  if (!res.ok) return null;
+  const user = await res.json().catch(() => null);
+  return typeof user?.id === 'string' ? user.id : null;
+}
+
+// Limite por usuário para a função não virar proxy de scraping: 30 pedidos a cada 10 min.
+// É em memória do isolate (best-effort: reinicia quando a função recicla e não soma entre
+// instâncias), suficiente para frear abuso casual sem tabela nova. O cron (vigiar) não passa aqui.
+const RATE_MAX = 30;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const rateHits = new Map<string, number[]>();
+function rateLimited(userId: string): boolean {
+  const now = Date.now();
+  const hits = (rateHits.get(userId) ?? []).filter(t => now - t < RATE_WINDOW_MS);
+  if (hits.length >= RATE_MAX) { rateHits.set(userId, hits); return true; }
+  hits.push(now);
+  rateHits.set(userId, hits);
+  return false;
 }
 
 // Nada de rede interna: localhost, IPs privados e nomes sem domínio ficam de fora.
@@ -179,7 +196,9 @@ Deno.serve(async req => {
     if (!(await cronOk(req))) return new Response('forbidden', { status: 403 });
     return vigiar();
   }
-  if (!(await loggedIn(req))) return json({ error: 'Entre na sua conta para ler links.' }, 401);
+  const userId = await loggedIn(req);
+  if (!userId) return json({ error: 'Entre na sua conta para ler links.' }, 401);
+  if (rateLimited(userId)) return json({ error: 'Muitos links em pouco tempo. Espere alguns minutos e tente de novo.' }, 429);
 
   const body = await req.json().catch(() => ({}));
   if (body?.foto) return foto(String(body.foto).trim());
