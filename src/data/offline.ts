@@ -22,9 +22,11 @@ export function isNetErr(e: unknown): boolean {
   return /failed to fetch|network request failed|networkerror|network error|fetch failed|load failed|timed? ?out|aborted/i.test(`${x?.name ?? ''} ${x?.message ?? ''}`);
 }
 
-// A cópia no aparelho não guarda segredo nem dado sensível em texto puro: código de convite, renda,
-// tetos, endereços de trabalho e senha de wi-fi ficam só no servidor. Offline, esses campos voltam
-// vazios até a conexão retornar — preço intencional da segurança.
+// O cache fica em texto puro no aparelho (AsyncStorage/localStorage), então o que é segredo
+// ou dado financeiro/endereço não entra nele: código de convite, renda, tetos, endereços de
+// trabalho e o corpo das notas de Wi-Fi. Sem internet essas telas mostram vazio/zero e os
+// valores voltam no primeiro carregamento online. A fila de operações não é filtrada:
+// filtrar ali perderia escrita do usuário feita offline.
 export function sanitizeCache(c: Cache): Cache {
   const household = c.household
     ? { ...c.household, invite_code: '', renda: 0, budget_casa: 0, budget_switch: 0, work_a: '', work_b: '' }

@@ -30,9 +30,11 @@ const h1 = await A.rpc('create_household', { p_name: 'Casal Teste', p_name_a: 'A
 check(!h1.error && h1.data?.invite_code?.length === 8, `A cria casal (código ${h1.data?.invite_code ? '••••••••' : '?'})`);
 const hid1 = h1.data.id, code1 = h1.data.invite_code;
 const wrong = await B.rpc('join_household', { p_code: 'ZZZZZZZZ', p_display_name: 'Beto' });
-check(!!wrong.error, 'código errado é recusado');
+check(!wrong.data, 'código errado é recusado (RPC devolve null e registra a tentativa)');
 const j = await B.rpc('join_household', { p_code: code1.toLowerCase(), p_display_name: 'Beto' });
 check(!j.error && j.data?.id === hid1, 'B entra no casal pelo código (aceita minúsculas)');
+const third = await C.rpc('join_household', { p_code: code1, p_display_name: 'Intruso' });
+check(!!third.error, 'terceira pessoa não entra: o modelo é de casal (2 membros)');
 const h2 = await C.rpc('create_household', { p_name: 'Amigos Teste', p_name_a: 'Caio', p_name_b: 'Duda', p_display_name: 'Caio' });
 check(!h2.error, 'C cria outro casal');
 const hid2 = h2.data.id;
